@@ -1,0 +1,17 @@
+# gitleaks configuration. The CI "Secrets" job runs `gitleaks dir .` from the
+# repo root, which auto-loads this file. It extends the default ruleset (so real
+# secrets are still detected) and adds one narrow allowlist.
+[extend]
+useDefault = true
+
+# The Kubernetes rollout annotation `ncd.ping.com/source-credentials-rev` is a
+# human-readable revision marker (a date plus a change slug) bumped to force a
+# pod restart when the set of source-credential secret keys changes. It is not a
+# credential, but its free-text value occasionally exceeds the generic-api-key
+# entropy threshold and trips a false positive. Allowlist that specific line
+# only (matched on the whole line), so any future revision value is exempt while
+# every other line is still scanned normally.
+[allowlist]
+description = "source-credentials-rev rollout annotation is a non-secret revision marker"
+regexTarget = "line"
+regexes = ['''ncd\.ping\.com/source-credentials-rev:''']

@@ -1,0 +1,25 @@
+# Ping Dashboard subnet -> site map.
+#
+# Copy this file (e.g. to subnets.csv) and point LOCATION_SUBNETS_FILE at it.
+# Each line maps a network to a human-readable site name:
+#
+#   cidr,site
+#
+# Rules:
+#   - Blank lines and lines starting with # are ignored.
+#   - An optional "cidr,site" header line is allowed and skipped.
+#   - A bare IP (no /prefix) is treated as a single host (/32, or /128 for IPv6).
+#   - When several subnets contain a device's IP, the longest prefix wins, so you
+#     can carve a specific block out of a larger one.
+#   - Site names may contain spaces; wrap them in quotes if they contain a comma.
+#
+# This is only a fallback: a device's location comes from NinjaOne or Active
+# Directory when available, and from this map (via the device IP) otherwise.
+
+cidr,site
+10.10.0.0/16,London HQ
+10.10.5.0/24,London HQ - 5th Floor
+10.20.0.0/16,Manchester
+192.168.50.0/24,Phoenix Office
+203.0.113.7,Remote VPN Concentrator
+2001:db8:1::/48,Dublin

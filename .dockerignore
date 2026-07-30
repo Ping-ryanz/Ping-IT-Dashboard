@@ -1,0 +1,16 @@
+# Keep the Docker build context small and deterministic.
+.git
+.gitignore
+node_modules
+web/node_modules
+web/dist
+server
+client
+Device Reconciliation
+ping-dashboard-live-template.html
+package.json
+package-lock.json
+*.md
+.env
+.env.*
+!.env.example

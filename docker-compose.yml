@@ -1,12 +1,81 @@
 services:
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ping_dashboard
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_SSLMODE: disable
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      # The app serves the built frontend same-origin, so no cross-origin is
+      # allowed: an empty CLIENT_ORIGIN locks both CORS and the /ws WebSocket to
+      # same-origin. Set it to your browser origin ONLY if you host the SPA on a
+      # separate host.
+      CLIENT_ORIGIN: ""
+      SYNC_ON_START: "false"
+      # This local stack runs without Entra SSO. The server fails closed when
+      # auth is unconfigured, so explicitly allow the open API for local use.
+      # Configure AUTH_* in .env and remove this line to require sign-in.
+      ALLOW_OPEN_ACCESS: "true"
+      # IP-based location: subnets.csv is bind-mounted read-only at this path (see
+      # the volumes block below). Remove both lines to disable IP-based location.
+      LOCATION_SUBNETS_FILE: /etc/pingd/subnets.csv
+    # Platform credentials (Sophos, Rapid7, Graph, NinjaOne, AD) and any
+    # overrides live in .env — copy .env.example to .env and fill it in.
+    env_file:
+      - path: .env
+        required: false
+    # The root filesystem is read-only, so the subnet->site map is bind-mounted
+    # read-only into the container rather than baked into the image. subnets.csv
+    # must exist at compose-up time (Docker would otherwise create a directory).
+    volumes:
+      - ./subnets.csv:/etc/pingd/subnets.csv:ro
+    # Readiness-gated health: /readyz returns 200 only when Postgres (and Redis,
+    # which backs the sync lock here) are reachable, so `depends_on:
+    # service_healthy` waits for a genuinely ready app rather than one that booted
+    # but has lost its database. Liveness lives on /api/health for orchestrators
+    # that distinguish the two (e.g. a Kubernetes livenessProbe).
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    # Runtime hardening: the app is a non-root, stateless Go binary, so it needs
+    # no Linux capabilities, must never gain new privileges, and runs on a
+    # read-only root filesystem (with a small writable tmpfs for /tmp).
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+
   db:
     image: postgres:16-alpine
+    security_opt:
+      - no-new-privileges:true
     environment:
       POSTGRES_DB: ping_dashboard
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+    # Bound to localhost so the database is reachable for local debugging but
+    # never exposed on the host's external interfaces.
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -17,8 +86,12 @@ services:
 
   redis:
     image: redis:7-alpine
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - "6379:6379"
+    # Localhost-only: Redis has no password in this dev stack, so it must not be
+    # reachable from outside the host.
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

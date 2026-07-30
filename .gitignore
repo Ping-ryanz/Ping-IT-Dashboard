@@ -1,14 +1,27 @@
-node_modules/
+# Env
 .env
 .env.local
-.DS_Store
+.env.*.local
+
+# Go
+/pingd
+/pingd.exe
+*.test
+*.out
+
+# Node / frontend build
+node_modules/
 dist/
-build/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+
+# Local site maps — real network topology / device names; the ConfigMaps in
+# k8s/ hold the deployed copies, so keep real data out of the repo root.
+/subnets.csv
+/hostnames.csv
+/hostnames.csv.bak*
+/locations.csv
+
+# Editors / OS
 .vscode/
 .idea/
-.env.*.local
-.env
+.DS_Store
+*.log
